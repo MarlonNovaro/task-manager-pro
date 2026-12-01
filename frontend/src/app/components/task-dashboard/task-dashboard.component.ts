@@ -1,7 +1,9 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Task, TaskPriority, TaskStatus } from '../../models/task.model';
 import { TaskService } from '../../services/task.service';
+import { Task, TaskPriority, TaskRequest, TaskStatus } from '../../models/task.model';
+import { MatDialog, MatDialogModule } from '@angular/material/dialog';
+import { TaskDialogComponent } from './task-dialog/task-dialog.component';
 
 // Importaciones de Angular Material
 import { MatToolbarModule } from '@angular/material/toolbar';
@@ -29,7 +31,8 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
         MatFormFieldModule,
         MatSelectModule,
         MatSnackBarModule,
-        MatProgressSpinnerModule
+        MatProgressSpinnerModule,
+        MatDialogModule // <-- Agregado
     ],
     templateUrl: './task-dashboard.component.html',
     styleUrl: './task-dashboard.component.scss'
@@ -45,8 +48,49 @@ export class TaskDashboardComponent implements OnInit {
 
     constructor(
         private taskService: TaskService,
-        private snackBar: MatSnackBar
+        private snackBar: MatSnackBar,
+        private dialog: MatDialog,
+        private cdr: ChangeDetectorRef
     ) { }
+
+    openCreateDialog(): void {
+        const dialogRef = this.dialog.open(TaskDialogComponent, {
+            width: '500px',
+            disableClose: true
+        });
+
+        dialogRef.afterClosed().subscribe((result: TaskRequest | undefined) => {
+            if (result) {
+                this.taskService.createTask(result).subscribe({
+                    next: () => {
+                        this.showToast('¡Tarea creada exitosamente!', 'success');
+                        this.loadTasks();
+                    },
+                    error: () => this.showToast('Error al crear la tarea en el servidor', 'error')
+                });
+            }
+        });
+    }
+
+    openEditDialog(task: Task): void {
+        const dialogRef = this.dialog.open(TaskDialogComponent, {
+            width: '500px',
+            data: task,
+            disableClose: true
+        });
+
+        dialogRef.afterClosed().subscribe((result: TaskRequest | undefined) => {
+            if (result && task.id) {
+                this.taskService.updateTask(task.id, result).subscribe({
+                    next: () => {
+                        this.showToast('¡Tarea actualizada correctamente!', 'success');
+                        this.loadTasks();
+                    },
+                    error: () => this.showToast('Error al actualizar la tarea', 'error')
+                });
+            }
+        });
+    }
 
     ngOnInit(): void {
         this.loadTasks();
@@ -54,15 +98,18 @@ export class TaskDashboardComponent implements OnInit {
 
     loadTasks(): void {
         this.loading = true;
+        this.cdr.detectChanges();
         const filter = this.selectedStatus === 'TODAS' ? undefined : this.selectedStatus;
 
         this.taskService.getTasks(filter).subscribe({
             next: (data) => {
-                this.tasks = data;
+                this.tasks = [...data]; // Nueva referencia para que mat-table detecte el cambio de inmediato
                 this.loading = false;
+                this.cdr.detectChanges(); // Forzar actualización visual instantánea
             },
             error: (err) => {
                 this.loading = false;
+                this.cdr.detectChanges();
                 this.showToast('Error al conectar con el servidor Spring Boot', 'error');
             }
         });

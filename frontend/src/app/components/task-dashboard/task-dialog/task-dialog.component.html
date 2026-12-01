@@ -1,0 +1,66 @@
+<h2 mat-dialog-title>
+    {{ isEditMode ? 'Editar Tarea #' + data?.id : 'Nueva Tarea' }}
+</h2>
+
+<mat-dialog-content>
+    <form [formGroup]="taskForm" class="dialog-form">
+
+        <!-- Título -->
+        <mat-form-field appearance="outline" class="full-width">
+            <mat-label>Título de la tarea</mat-label>
+            <input matInput formControlName="title" placeholder="Ej: Auditoría de seguridad">
+            <mat-error *ngIf="taskForm.get('title')?.hasError('required')">
+                El título es obligatorio
+            </mat-error>
+            <mat-error *ngIf="taskForm.get('title')?.hasError('minlength')">
+                Debe tener al menos 3 caracteres
+            </mat-error>
+        </mat-form-field>
+
+        <!-- Descripción -->
+        <mat-form-field appearance="outline" class="full-width">
+            <mat-label>Descripción (Opcional)</mat-label>
+            <textarea matInput formControlName="description" rows="3" placeholder="Detalles de la tarea..."></textarea>
+            <mat-error *ngIf="taskForm.get('description')?.hasError('maxlength')">
+                No puede superar los 500 caracteres
+            </mat-error>
+        </mat-form-field>
+
+        <!-- Fila con Prioridad y Estado -->
+        <div class="form-row">
+            <mat-form-field appearance="outline" class="half-width">
+                <mat-label>Prioridad</mat-label>
+                <mat-select formControlName="priority">
+                    <mat-option *ngFor="let p of priorities" [value]="p">
+                        {{ p }}
+                    </mat-option>
+                </mat-select>
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" class="half-width">
+                <mat-label>Estado</mat-label>
+                <mat-select formControlName="status">
+                    <mat-option *ngFor="let s of statuses" [value]="s">
+                        {{ s }}
+                    </mat-option>
+                </mat-select>
+            </mat-form-field>
+        </div>
+
+        <!-- Fecha Límite con Calendario Material -->
+        <mat-form-field appearance="outline" class="full-width">
+            <mat-label>Fecha Límite</mat-label>
+            <input matInput [matDatepicker]="picker" formControlName="dueDate" placeholder="Selecciona una fecha">
+            <mat-datepicker-toggle matIconSuffix [for]="picker"></mat-datepicker-toggle>
+            <mat-datepicker #picker></mat-datepicker>
+        </mat-form-field>
+
+    </form>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+    <button mat-button (click)="onCancel()">Cancelar</button>
+    <button mat-raised-button color="primary" [disabled]="taskForm.invalid" (click)="onSubmit()">
+        {{ isEditMode ? 'Actualizar' : 'Guardar' }}
+    </button>
+</mat-dialog-actions>
